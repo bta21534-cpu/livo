@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>갤럭시 에드</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10172b;color:white;font-family:system-ui,sans-serif}
+canvas{display:block}.ui{position:fixed;inset:0;pointer-events:none}.panel{pointer-events:auto;background:#17233bdd;border:1px solid #ffffff35;border-radius:15px;padding:10px;backdrop-filter:blur(8px)}
+header{display:flex;justify-content:space-between;padding:12px;gap:8px}.brand{font-weight:900;color:#a8f0ce}.buttons{display:flex;gap:5px;flex-wrap:wrap}
+button{background:#294263;color:white;border:1px solid #ffffff40;border-radius:11px;padding:9px;font-weight:700}button.active{background:#80dfb5;color:#10251e}
+footer{position:absolute;bottom:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;align-items:end}.small{font-size:11px;opacity:.8;margin-top:6px}
+#toast{position:fixed;top:75px;left:50%;transform:translateX(-50%);background:#17233bee;padding:9px 14px;border-radius:18px;display:none}
+@media(orientation:portrait){footer{flex-direction:column;align-items:stretch}header{align-items:flex-start}.buttons{justify-content:flex-end}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div class="ui">
+<header><div class="panel"><div class="brand">✦ GALAXY ED</div><div class="small">나만의 작은 행성 만들기</div></div>
+<div class="panel buttons"><button id="spin">행성 회전</button><button id="sound">♫ 효과음 켬</button></div></header>
+<footer>
+<div class="panel"><div class="buttons" id="planets"></div><div class="small" id="description">호수와 작은 섬이 있는 행성</div></div>
+<div class="panel"><div class="buttons"><button data-build="다리">다리 놓기</button><button data-build="사다리">사다리 놓기</button><button data-build="미끄럼틀">미끄럼틀 놓기</button><button id="turn">선택물 회전</button><button id="delete">선택물 삭제</button></div><div class="small">행성을 드래그해 둘러보세요. 건설 도구를 선택한 뒤 바닥을 누르면 설치됩니다. WASD 또는 방향키로 이동합니다.</div></div>
+</footer></div><div id="toast"></div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc9e6);scene.fog=new THREE.Fog(0x9bc9e6,25,65);
+const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,150);camera.position.set(9,8,12);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;document.body.appendChild(renderer.domElement);
+const orbit=new OrbitControls(camera,renderer.domElement);orbit.target.set(0,1,0);orbit.enableDamping=true;orbit.maxPolarAngle=Math.PI*.48;
+scene.add(new THREE.HemisphereLight(0xffffff,0x607b8b,2));let sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(8,14,7);sun.castShadow=true;scene.add(sun);
+const world=new THREE.Group();scene.add(world);
+const names=['호수 행성','산악 행성','폭포 행성','바다 행성','태양 행성'];
+const descriptions=['잔잔한 호수와 작은 섬','초록 산과 바위 봉우리','절벽과 시원한 폭포','푸른 바다와 모래섬','따뜻한 빛과 황금빛 들판'];
+const colors=[0x8bcf9c,0x86b77a,0x91c99b,0xe7d39b,0xe8bd70], waters=[0x65b9d8,0x91a8b8,0x4daed0,0x258fc4,0xf4a34e];
+let planet=0,build='',selected=null,placed=[],sound=true;
+const material=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85});
+function clear(){while(world.children.length){let o=world.children[0];world.remove(o);o.traverse(x=>{x.geometry?.dispose();if(x.material?.dispose)x.material.dispose()})}placed=[];selected=null}
+function mesh(geo,color,x,y,z){let m=new THREE.Mesh(geo,material(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;world.add(m);return m}
+function createPlanet(i){clear();mesh(new THREE.CylinderGeometry(7,7.8,1.3,64),colors[i],0,-.7,0);let sea=mesh(new THREE.CircleGeometry(15,64),waters[i],0,-1.38,0);sea.rotation.x=-Math.PI/2;
+if(i===0){for(let j=0;j<7;j++){let a=j*6.28/7;mesh(new THREE.SphereGeometry(.65,20,16),0x68b5a0,Math.cos(a)*5,.15,Math.sin(a)*5)}}
+if(i===1){for(let j=0;j<8;j++){let a=j*2.4;mesh(new THREE.ConeGeometry(1.4,3.5,6),0x668e69,Math.cos(a)*4,.9,Math.sin(a)*4)}}
+if(i===2){mesh(new THREE.BoxGeometry(2,4,1.2),0x829e9a,-4,1.2,-2);mesh(new THREE.CylinderGeometry(.35,.5,3,16),0x7bd9ef,-4,-.2,-1.2)}
+if(i===3){for(let j=0;j<5;j++){let a=j*1.25;mesh(new THREE.SphereGeometry(.55,20,16),0x4d9d69,Math.cos(a)*4,.1,Math.sin(a)*4)}}
+if(i===4){for(let j=0;j<9;j++){let a=j*6.28/9;mesh(new THREE.BoxGeometry(.35,1.3,.35),0xc98c42,Math.cos(a)*4,.1,Math.sin(a)*4)}}
+mesh(new THREE.BoxGeometry(1.5,.08,7),0xd8c69b,0,.02,0);
+mesh(new THREE.BoxGeometry(2,1.5,1.8),0xffe5bf,1,.55,-2);let roof=mesh(new THREE.ConeGeometry(1.65,.9,4),0xd77e72,1,1.75,-2);roof.rotation.y=Math.PI/4;
+mesh(new THREE.SphereGeometry(.32,20,16),0xffd2ad,0,.42,2);
+for(let j=0;j<12;j++){let a=j*2.4;let t=mesh(new THREE.SphereGeometry(.22,16,12),0x477e53,Math.cos(a)*6,.1,Math.sin(a)*6);t.scale.y=1.8}
+}
+function notify(s){let t=document.querySelector('#toast');t.textContent=s;t.style.display='block';clearTimeout(notify.timer);notify.timer=setTimeout(()=>t.style.display='none',1800)}
+function tone(){if(!sound)return;try{let c=new AudioContext(),o=c.createOscillator(),g=c.createGain();o.frequency.value=520;g.gain.value=.03;o.connect(g);g.connect(c.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.12);o.stop(c.currentTime+.13)}catch(e){}}
+function choose(i){planet=i;createPlanet(i);document.querySelector('#description').textContent=descriptions[i];[...document.querySelectorAll('#planets button')].forEach((b,j)=>b.classList.toggle('active',i===j));tone()}
+names.forEach((n,i)=>{let b=document.createElement('button');b.textContent=n;b.onclick=()=>choose(i);document.querySelector('#planets').append(b)});
+function buildObject(type,p){let g=new THREE.Group(),c=type==='다리'?0xc99a66:type==='사다리'?0xb58a54:0xe88791;
+if(type==='다리'){let d=new THREE.Mesh(new THREE.BoxGeometry(2.5,.16,.85),material(c));d.position.y=.65;g.add(d);for(let x of [-1,1]){let r=new THREE.Mesh(new THREE.BoxGeometry(.12,.55,.12),material(0xf0d8ad));r.position.set(x,.92,0);g.add(r)}}
+if(type==='사다리'){for(let x of [-.42,.42]){let s=new THREE.Mesh(new THREE.BoxGeometry(.12,2,.12),material(c));s.position.set(x,1,0);g.add(s)}for(let y=.2;y<2;y+=.3){let r=new THREE.Mesh(new THREE.BoxGeometry(.95,.09,.12),material(0xe5c18b));r.position.y=y;g.add(r)}}
+if(type==='미끄럼틀'){let s=new THREE.Mesh(new THREE.BoxGeometry(.9,.12,2.5),material(c));s.position.y=.65;s.rotation.x=-.35;g.add(s);for(let x of [-.48,.48]){let r=new THREE.Mesh(new THREE.BoxGeometry(.12,.3,2.5),material(0xf6c6cb));r.position.set(x,.82,0);r.rotation.x=-.35;g.add(r)}}
+g.position.set(p.x,0,p.z);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});world.add(g);g.userData.kind=type;placed.push(g);selected=g;notify(type+' 설치 완료');tone()}
+function point(e){let r=renderer.domElement.getBoundingClientRect(),v=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),ray=new THREE.Raycaster();ray.setFromCamera(v,camera);let p=new THREE.Vector3();return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),p)?p:null}
+renderer.domElement.addEventListener('pointerdown',e=>{if(build){let p=point(e);if(p)buildObject(build,p);build='';document.querySelectorAll('[data-build]').forEach(b=>b.classList.remove('active'))}});
+document.querySelectorAll('[data-build]').forEach(b=>b.onclick=()=>{build=b.dataset.build;document.querySelectorAll('[data-build]').forEach(x=>x.classList.toggle('active',x===b));notify('바닥을 눌러 '+build+' 설치')});
+document.querySelector('#turn').onclick=()=>{if(selected)selected.rotation.y+=Math.PI/4};
+document.querySelector('#delete').onclick=()=>{if(selected){world.remove(selected);placed=placed.filter(x=>x!==selected);selected=null;notify('선택물을 삭제했어요')}};
+document.querySelector('#spin').onclick=()=>{let start=Date.now();function spin(){if(Date.now()-start>1800)return;world.rotation.y+=.012;requestAnimationFrame(spin)}spin()};
+document.querySelector('#sound').onclick=e=>{sound=!sound;e.target.textContent=sound?'♫ 효과음 켬':'♫ 효과음 끔';e.target.classList.toggle('active',sound);tone()};
+function animate(){requestAnimationFrame(animate);orbit.update();renderer.render(scene,camera)}animate();choose(0);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
