@@ -150,10 +150,10 @@ window.addEventListener('keydown',e=>{
  if(!action)return;
  if(['north','south','west','east'].includes(action)){e.preventDefault();const d=action==='north'?[0,-.65]:action==='south'?[0,.65]:action==='west'?[-.65,0]:[.65,0];window.dispatchEvent(new CustomEvent('galaxy-move',{detail:{x:d[0],z:d[1]}}));return}
  if(action==='quests'){e.preventDefault();document.getElementById('questToggle').click()}
- if(action==='interact'){e.preventDefault();const index=[0,1,2,3,4].indexOf(Number(document.querySelector('#planets button.active')?.dataset.index));const active=[...document.querySelectorAll('#planets button')].findIndex(b=>b.classList.contains('active'));const q=active===0?0:active===1?1:active===2?2:active===3?3:4;const b=document.querySelector('[data-quest="'+q+'"]');if(b)b.click();else notify('이 행성의 주민 의뢰를 확인해 보세요.')}
+ if(action==='interact'){e.preventDefault();const active=[...document.querySelectorAll('#planets button')].findIndex(b=>b.classList.contains('active'));const q=[0,1,2,3,4][active]??0;document.getElementById('questToggle').click();const b=document.querySelector('[data-quest="'+q+'"]');if(b)b.click();else notify(['루미: 호수 산책길을 함께 둘러봐요!','바오: 다리를 설치해 마을을 이어주세요!','나리: 폭포 옆 사다리가 필요해요!','모아: 바닷가에 미끄럼틀을 만들어 주세요!','솔: 태양 행성의 풍경을 함께 감상해요!'][q])}
  if(action==='rotate')document.getElementById('turn').click();
  if(action==='remove')document.getElementById('delete').click();
- if(action==='build'){const b=document.querySelector('[data-build]');if(b)b.click()}
+ if(action==='build'){const active=[...document.querySelectorAll('#planets button')].findIndex(b=>b.classList.contains('active'));const wanted=active===2?'사다리':active===3?'미끄럼틀':'다리';document.querySelector('[data-build="'+wanted+'"]')?.click()}
  if(action==='close'){if(panel.style.display==='block')panel.style.display='none';else if(questPanel.style.display==='block')questPanel.style.display='none';else{document.querySelectorAll('[data-build]').forEach(b=>b.classList.remove('active'));notify('현재 작업을 취소했어요')}}
  if(/^p[1-5]$/.test(action)){const i=Number(action.slice(1))-1;document.querySelectorAll('#planets button')[i]?.click()}
 });
