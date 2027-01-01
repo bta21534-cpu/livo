@@ -45,7 +45,8 @@ const names=['호수 행성','산악 행성','폭포 행성','바다 행성','�
 const descriptions=['잔잔한 호수와 작은 섬','초록 산과 바위 봉우리','절벽과 시원한 폭포','푸른 바다와 모래섬','따뜻한 빛과 황금빛 들판'];
 const colors=[0x8bcf9c,0x86b77a,0x91c99b,0xe7d39b,0xe8bd70], waters=[0x65b9d8,0x91a8b8,0x4daed0,0x258fc4,0xf4a34e];
 let planet=0,build='',selected=null,placed=[],sound=true,lifeMode='world',decorChoice='나무 의자',restoring=false,npcs=[];
-const inventory={나뭇가지:0,꽃:0,버섯:0,물고기:0,조개:0,'나무 의자':0,'꽃 화분':0,테이블:0,침대:0,가로등:0};\nlet coins=Math.max(0,Number(saved.coins)||0);
+const inventory={나뭇가지:0,꽃:0,버섯:0,물고기:0,조개:0,'나무 의자':0,'꽃 화분':0,테이블:0,침대:0,가로등:0};
+let coins=Math.max(0,Number(saved.coins)||0);
 const saveKey='galaxy-ed-life-v1';
 const saved=(()=>{try{return JSON.parse(localStorage.getItem(saveKey)||'{}')}catch(e){return {}}})();
 function saveAll(){if(restoring)return;saved.coins=coins;const data=saved[planet]||{items:[],homeItems:[],inventory:{}};const snapshot=placed.map(o=>({kind:o.userData.kind||'장식',x:o.position.x,y:o.position.y,z:o.position.z,rotation:o.rotation.y}));if(lifeMode==='home')data.homeItems=snapshot;else data.items=snapshot;data.inventory={...inventory};saved[planet]=data;try{localStorage.setItem(saveKey,JSON.stringify(saved))}catch(e){notify('저장 공간이 부족해요')}}
@@ -93,7 +94,8 @@ function renderShop(){
  Object.entries(sellPrices).forEach(([name,price])=>sales.append(makeActionButton(name+' 판매 · '+price+'코인',()=>{if((inventory[name]||0)<1){notify('판매할 '+name+'이(가) 없어요');return}inventory[name]--;coins+=price;updateInventory();saveAll();notify(name+' 판매! +'+price+' 코인');tone()})));
  cookingRecipes.forEach(r=>cooks.append(makeActionButton(r.name+' 요리 · +'+r.reward+'코인',()=>{const missing=Object.entries(r.needs).find(([k,v])=>(inventory[k]||0)<v);if(missing){notify('재료 부족: '+missing[0]+' '+missing[1]+'개 필요');return}Object.entries(r.needs).forEach(([k,v])=>inventory[k]-=v);coins+=r.reward;updateInventory();saveAll();notify(r.name+' 완성! +'+r.reward+' 코인');tone()})));
 }
-\nfunction notify(s){let t=document.querySelector('#toast');t.textContent=s;t.style.display='block';clearTimeout(notify.timer);notify.timer=setTimeout(()=>t.style.display='none',1800)}
+
+function notify(s){let t=document.querySelector('#toast');t.textContent=s;t.style.display='block';clearTimeout(notify.timer);notify.timer=setTimeout(()=>t.style.display='none',1800)}
 function tone(){if(!sound)return;try{let c=new AudioContext(),o=c.createOscillator(),g=c.createGain();o.frequency.value=520;g.gain.value=.03;o.connect(g);g.connect(c.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.12);o.stop(c.currentTime+.13)}catch(e){}}
 function choose(i){if(lifeMode==='home')saveAll();planet=i;document.querySelector('#exitHome').style.display='none';lifeMode='world';createPlanet(i);restorePlanet(i);document.querySelector('#description').textContent=descriptions[i];[...document.querySelectorAll('#planets button')].forEach((b,j)=>b.classList.toggle('active',i===j));tone()}
 names.forEach((n,i)=>{let b=document.createElement('button');b.textContent=n;b.onclick=()=>choose(i);document.querySelector('#planets').append(b)});
@@ -110,7 +112,10 @@ document.querySelector('#delete').onclick=()=>{if(selected){world.remove(selecte
 document.querySelector('#homeMode').onclick=()=>{enterHome();document.querySelector('#decorItems').innerHTML='';['침대','테이블','나무 의자','꽃 화분'].forEach(k=>{let b=document.createElement('button');b.textContent=k;b.onclick=()=>{decorChoice=k;[...document.querySelectorAll('#decorItems button')].forEach(x=>x.classList.toggle('active',x===b))};document.querySelector('#decorItems').append(b)});decorChoice='침대'};
 document.querySelector('#cityMode').onclick=()=>{enterCity();document.querySelector('#decorItems').innerHTML='';['가로등','작은 나무','나무 의자','꽃 화분'].forEach(k=>{let b=document.createElement('button');b.textContent=k;b.onclick=()=>{decorChoice=k;[...document.querySelectorAll('#decorItems button')].forEach(x=>x.classList.toggle('active',x===b))};document.querySelector('#decorItems').append(b)});decorChoice='가로등'};
 document.querySelector('#gatherMode').onclick=()=>{lifeMode='gather';build='';notify('풀밭을 눌러 자원을 채집하세요')};
-document.querySelector('#fishMode').onclick=()=>{lifeMode='fishing';build='';notify('물가 바깥쪽을 눌러 낚싯대를 던지세요')};\ndocument.querySelector('#cookMode').onclick=()=>{document.querySelector('#shopPanel').style.display='block';renderShop();document.querySelector('#cookItems').scrollIntoView({block:'nearest'});notify('상점 요리 코너에서 요리하세요')};\ndocument.querySelector('#shopMode').onclick=()=>{const p=document.querySelector('#shopPanel');p.style.display=p.style.display==='block'?'none':'block';renderShop();notify('코인으로 가구를 구매하거나 채집물을 판매하세요')};\ndocument.querySelector('#exitHome').onclick=()=>{saveAll();document.querySelector('#exitHome').style.display='none';lifeMode='world';createPlanet(planet);restorePlanet(planet);document.querySelector('#description').textContent=descriptions[planet];document.querySelector('#shopPanel').style.display='none';notify('행성으로 돌아왔어요')};
+document.querySelector('#fishMode').onclick=()=>{lifeMode='fishing';build='';notify('물가 바깥쪽을 눌러 낚싯대를 던지세요')};
+document.querySelector('#cookMode').onclick=()=>{document.querySelector('#shopPanel').style.display='block';renderShop();document.querySelector('#cookItems').scrollIntoView({block:'nearest'});notify('상점 요리 코너에서 요리하세요')};
+document.querySelector('#shopMode').onclick=()=>{const p=document.querySelector('#shopPanel');p.style.display=p.style.display==='block'?'none':'block';renderShop();notify('코인으로 가구를 구매하거나 채집물을 판매하세요')};
+document.querySelector('#exitHome').onclick=()=>{saveAll();document.querySelector('#exitHome').style.display='none';lifeMode='world';createPlanet(planet);restorePlanet(planet);document.querySelector('#description').textContent=descriptions[planet];document.querySelector('#shopPanel').style.display='none';notify('행성으로 돌아왔어요')};
 document.querySelector('#spin').onclick=()=>{let start=Date.now();function spin(){if(Date.now()-start>1800)return;world.rotation.y+=.012;requestAnimationFrame(spin)}spin()};
 document.querySelector('#sound').onclick=e=>{sound=!sound;e.target.textContent=sound?'♫ 효과음 켬':'♫ 효과음 끔';e.target.classList.toggle('active',sound);tone()};
 // PC 키보드 이동: WASD 또는 방향키로 카메라 시점을 부드럽게 이동합니다.
