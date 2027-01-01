@@ -116,9 +116,9 @@ function render(){
  const items=[];residents.forEach(r=>milestones.forEach(m=>{const id=r.name+':'+m.at;if(affection(r.name)>=m.at&&!state.claimed.includes(id)){state.claimed.push(id);items.push(r.name+'의 '+m.name+' ('+m.type+')');}}));
  if(items.length){save();window.galaxySpeak('호감도 특별 선물을 받았어요! '+items.join(', '));}
  document.getElementById('specialInventory').innerHTML=state.claimed.length?state.claimed.map(id=>{const [n,at]=id.split(':');const m=milestones.find(x=>x.at===Number(at));return '<div>✦ '+safe(n)+' · '+safe(m.name)+' <span class="small">('+m.type+')</span></div>'}).join(''):'아직 획득한 특별 아이템이 없어요.';
- document.querySelectorAll('[data-quest]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.quest);complete(i);if(i===0)window.galaxySpeak(dialogue(residents[i]))});
+ document.querySelectorAll('[data-quest]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.quest);complete(i);if(i===0)window.galaxySpeak(dialogue(residents[i],true))});
 }
-function dialogue(r){return ({'루미':'안녕! 오늘 호숫가가 반짝반짝 예쁘지? 나와 함께 산책해 줘서 정말 기뻐!','바오':'와, 멋진 다리야! 이제 산악 마을 친구들이 편하게 오갈 수 있겠어. 고마워!','나리':'사다리가 생겼네! 폭포 위쪽 풍경도 구경할 수 있겠다. 정말 고마워!','모아':'미끄럼틀이다! 바닷바람을 맞으며 신나게 놀 수 있겠어!','솔':'따뜻한 햇살 아래 함께 있으니 마음이 편안해. 또 놀러 와!'})[r.name]||'안녕! 만나서 반가워!'}
+function dialogue(r,done=false){const lines={루미:['안녕! 호숫가를 같이 산책해 줄래?','오늘 호숫가가 반짝반짝 예쁘지? 함께 산책해 줘서 정말 기뻐!'],바오:['안녕! 산악 마을을 이어 줄 작은 다리를 만들어 줄 수 있어?','와, 멋진 다리야! 이제 마을 친구들이 편하게 오갈 수 있겠어. 고마워!'],나리:['폭포 옆에 오르내릴 사다리가 필요해. 도와줄래?','사다리가 생겼네! 폭포 위쪽 풍경도 구경할 수 있겠다. 정말 고마워!'],모아:['바닷가에 미끄럼틀을 설치해 줄래? 친구들과 놀고 싶어!','미끄럼틀이다! 바닷바람을 맞으며 신나게 놀 수 있겠어!'],솔:['안녕! 태양 행성의 풍경을 나와 함께 감상하자!','따뜻한 햇살 아래 함께 있으니 마음이 편안해. 또 놀러 와!']};return (lines[r.name]||['안녕! 만나서 반가워!','또 만나서 반가워!'])[done?1:0]}
 function complete(i){
  if(state.done.includes(i))return;
  const r=residents[i];state.done.push(i);state.coins+=r.coin;state.affection[r.name]=affection(r.name)+r.aff;save();render();window.galaxySpeak(r.name+'의 의뢰 완료! 코인 '+r.coin+'개와 호감도 '+r.aff+'을 받았어요. '+dialogue(r));
@@ -154,7 +154,7 @@ window.addEventListener('keydown',e=>{
  if(!action)return;
  if(['north','south','west','east'].includes(action)){e.preventDefault();const d=action==='north'?[0,-.65]:action==='south'?[0,.65]:action==='west'?[-.65,0]:[.65,0];window.dispatchEvent(new CustomEvent('galaxy-move',{detail:{x:d[0],z:d[1]}}));return}
  if(action==='quests'){e.preventDefault();document.getElementById('questToggle').click()}
- if(action==='interact'){e.preventDefault();const active=[...document.querySelectorAll('#planets button')].findIndex(b=>b.classList.contains('active'));const q=[0,1,2,3,4][active]??0;document.getElementById('questToggle').click();const b=document.querySelector('[data-quest="'+q+'"]');if(b)b.click();else window.galaxySpeak(dialogue([{name:'루미'},{name:'바오'},{name:'나리'},{name:'모아'},{name:'솔'}][q]))}
+ if(action==='interact'){e.preventDefault();const active=[...document.querySelectorAll('#planets button')].findIndex(b=>b.classList.contains('active'));const q=[0,1,2,3,4][active]??0;document.getElementById('questToggle').click();const b=document.querySelector('[data-quest="'+q+'"]');if(b)b.click();else window.galaxySpeak(dialogue([{name:'루미'},{name:'바오'},{name:'나리'},{name:'모아'},{name:'솔'}][q],state.done.includes(q)))}
  if(action==='rotate')document.getElementById('turn').click();
  if(action==='remove')document.getElementById('delete').click();
  if(action==='build'){const active=[...document.querySelectorAll('#planets button')].findIndex(b=>b.classList.contains('active'));const wanted=active===2?'사다리':active===3?'미끄럼틀':'다리';document.querySelector('[data-build="'+wanted+'"]')?.click()}
