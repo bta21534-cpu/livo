@@ -18,11 +18,12 @@ footer{position:absolute;bottom:12px;left:12px;right:12px;display:flex;justify-c
 <body>
 <div class="ui">
 <header><div class="panel"><div class="brand">✦ GALAXY ED</div><div class="small">나만의 작은 행성 만들기</div></div>
-<div class="panel buttons"><button id="spin">행성 회전</button><button id="sound">♫ 효과음 켬</button></div></header>
+<div class="panel buttons"><button id="spin">행성 회전</button><button id="questToggle">주민 퀘스트</button><button id="sound">♫ 효과음 켬</button></div></header>
 <footer>
 <div class="panel"><div class="buttons" id="planets"></div><div class="small" id="description">호수와 작은 섬이 있는 행성</div></div>
 <div class="panel"><div class="buttons"><button data-build="다리">다리 놓기</button><button data-build="사다리">사다리 놓기</button><button data-build="미끄럼틀">미끄럼틀 놓기</button><button id="turn">선택물 회전</button><button id="delete">선택물 삭제</button></div><div class="small">행성을 드래그해 둘러보세요. 건설 도구를 선택한 뒤 바닥을 누르면 설치됩니다. WASD 또는 방향키로 이동합니다.</div></div>
 </footer></div><div id="toast"></div>
+<section id="questPanel" class="panel" aria-label="주민 퀘스트" style="display:none;position:fixed;z-index:5;right:12px;top:76px;width:min(360px,calc(100vw - 24px));max-height:calc(100vh - 160px);overflow:auto;pointer-events:auto"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><strong>✦ 주민 의뢰 게시판</strong><button id="questClose">닫기</button></div><div id="questStats" class="small"></div><div id="questList"></div><hr style="border-color:#ffffff30"><strong>호감도 특별 보상</strong><div id="affectionRewards" class="small"></div><hr style="border-color:#ffffff30"><strong>내 특별 소지품</strong><div id="specialInventory" class="small"></div></section>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -58,7 +59,7 @@ function buildObject(type,p){let g=new THREE.Group(),c=type==='다리'?0xc99a66:
 if(type==='다리'){let d=new THREE.Mesh(new THREE.BoxGeometry(2.5,.16,.85),material(c));d.position.y=.65;g.add(d);for(let x of [-1,1]){let r=new THREE.Mesh(new THREE.BoxGeometry(.12,.55,.12),material(0xf0d8ad));r.position.set(x,.92,0);g.add(r)}}
 if(type==='사다리'){for(let x of [-.42,.42]){let s=new THREE.Mesh(new THREE.BoxGeometry(.12,2,.12),material(c));s.position.set(x,1,0);g.add(s)}for(let y=.2;y<2;y+=.3){let r=new THREE.Mesh(new THREE.BoxGeometry(.95,.09,.12),material(0xe5c18b));r.position.y=y;g.add(r)}}
 if(type==='미끄럼틀'){let s=new THREE.Mesh(new THREE.BoxGeometry(.9,.12,2.5),material(c));s.position.y=.65;s.rotation.x=-.35;g.add(s);for(let x of [-.48,.48]){let r=new THREE.Mesh(new THREE.BoxGeometry(.12,.3,2.5),material(0xf6c6cb));r.position.set(x,.82,0);r.rotation.x=-.35;g.add(r)}}
-g.position.set(p.x,0,p.z);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});world.add(g);g.userData.kind=type;placed.push(g);selected=g;notify(type+' 설치 완료');tone()}
+g.position.set(p.x,0,p.z);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});world.add(g);g.userData.kind=type;placed.push(g);selected=g;notify(type+' 설치 완료');window.dispatchEvent(new CustomEvent('galaxy-build',{detail:{planet,type}}));tone()}
 function point(e){let r=renderer.domElement.getBoundingClientRect(),v=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),ray=new THREE.Raycaster();ray.setFromCamera(v,camera);let p=new THREE.Vector3();return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),p)?p:null}
 renderer.domElement.addEventListener('pointerdown',e=>{if(build){let p=point(e);if(p)buildObject(build,p);build='';document.querySelectorAll('[data-build]').forEach(b=>b.classList.remove('active'))}});
 document.querySelectorAll('[data-build]').forEach(b=>b.onclick=()=>{build=b.dataset.build;document.querySelectorAll('[data-build]').forEach(x=>x.classList.toggle('active',x===b));notify('바닥을 눌러 '+build+' 설치')});
@@ -68,5 +69,54 @@ document.querySelector('#spin').onclick=()=>{let start=Date.now();function spin(
 document.querySelector('#sound').onclick=e=>{sound=!sound;e.target.textContent=sound?'♫ 효과음 켬':'♫ 효과음 끔';e.target.classList.toggle('active',sound);tone()};
 function animate(){requestAnimationFrame(animate);orbit.update();renderer.render(scene,camera)}animate();choose(0);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+
+<script>
+(()=>{
+const panel=document.getElementById('questPanel');
+const residents=[
+ {name:'루미',planet:0,quest:'호수 산책길을 함께 둘러봐요',kind:'talk',target:1,coin:40,aff:10},
+ {name:'바오',planet:1,quest:'산악 마을에 작은 다리를 놓아주세요',kind:'build',build:'다리',target:1,coin:70,aff:15},
+ {name:'나리',planet:2,quest:'폭포 옆에 오르내릴 사다리를 설치해요',kind:'build',build:'사다리',target:1,coin:70,aff:15},
+ {name:'모아',planet:3,quest:'바닷가에 미끄럼틀을 설치해 주세요',kind:'build',build:'미끄럼틀',target:1,coin:80,aff:15},
+ {name:'솔',planet:4,quest:'태양 행성의 풍경을 함께 감상해요',kind:'visit',target:1,coin:50,aff:10}
+];
+const milestones=[
+ {at:20,name:'별빛 구름 소파',type:'가구'},
+ {at:40,name:'폭포 물결 원피스',type:'복장'},
+ {at:60,name:'산봉우리 별 머리핀',type:'악세서리'},
+ {at:80,name:'푸른 바다 조개 목걸이',type:'악세서리'},
+ {at:100,name:'태양 왕관',type:'악세서리'}
+];
+let state={coins:0,affection:{},done:[],claimed:[]};
+try{state={...state,...JSON.parse(localStorage.getItem('galaxyEdResidentQuests')||'{}')};}catch(e){}
+const save=()=>localStorage.setItem('galaxyEdResidentQuests',JSON.stringify(state));
+const safe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const affection=n=>Number(state.affection[n]||0);
+function render(){
+ document.getElementById('questStats').textContent='보유 코인 '+state.coins+'개 · 퀘스트 보상은 한 번씩 받을 수 있어요.';
+ document.getElementById('questList').innerHTML=residents.map((r,i)=>{
+ const done=state.done.includes(i),a=affection(r.name);
+ return '<div style="border-top:1px solid #ffffff25;padding:9px 0"><b>'+safe(r.name)+' · '+['호수','산악','폭포','바다','태양'][r.planet]+' 주민</b><div class="small">'+safe(r.quest)+'</div><div class="small">보상: 🪙 '+r.coin+' 코인 · ♥ 호감도 +'+r.aff+' (현재 '+a+')</div><div style="display:flex;gap:6px;align-items:center;margin-top:6px"><button data-quest="'+i+'" '+(done?'disabled':'')+'>'+ (done?'완료':'의뢰 완료 처리')+'</button>'+(done?'<span class="small">보상 지급 완료</span>':'')+'</div></div>';
+ }).join('');
+ document.getElementById('affectionRewards').innerHTML=residents.map(r=>'<div style="margin:5px 0"><b>'+safe(r.name)+'</b> · '+affection(r.name)+'/100 ♥<div style="height:6px;background:#ffffff25;border-radius:5px;overflow:hidden"><div style="height:100%;width:'+Math.min(100,affection(r.name))+'%;background:#80dfb5"></div></div></div>').join('')+
+ '<div class="small">호감도 20 / 40 / 60 / 80 / 100 달성 시 해당 주민의 특별 아이템을 획득합니다.</div>';
+ const items=[];residents.forEach(r=>milestones.forEach(m=>{const id=r.name+':'+m.at;if(affection(r.name)>=m.at&&!state.claimed.includes(id)){state.claimed.push(id);items.push(r.name+'의 '+m.name+' ('+m.type+')');}}));
+ if(items.length){save();notify('호감도 보상 획득! '+items.join(', '));}
+ document.getElementById('specialInventory').innerHTML=state.claimed.length?state.claimed.map(id=>{const [n,at]=id.split(':');const m=milestones.find(x=>x.at===Number(at));return '<div>✦ '+safe(n)+' · '+safe(m.name)+' <span class="small">('+m.type+')</span></div>'}).join(''):'아직 획득한 특별 아이템이 없어요.';
+ document.querySelectorAll('[data-quest]').forEach(b=>b.onclick=()=>complete(Number(b.dataset.quest)));
+}
+function complete(i){
+ if(state.done.includes(i))return;
+ const r=residents[i];state.done.push(i);state.coins+=r.coin;state.affection[r.name]=affection(r.name)+r.aff;save();render();notify(r.name+'의 의뢰 완료! 코인과 호감도를 받았어요.'); 
+}
+document.getElementById('questToggle').onclick=()=>{panel.style.display=panel.style.display==='none'?'block':'none';render()};
+document.getElementById('questClose').onclick=()=>panel.style.display='none';
+window.addEventListener('galaxy-build',e=>{const {planet:p,type}=e.detail;residents.forEach((r,i)=>{if(r.planet===p&&r.kind==='build'&&r.build===type&&!state.done.includes(i)){complete(i);}})});
+document.addEventListener('click',e=>{if(e.target?.id==='description')return;});
+const oldChoose=window.choose;
+document.querySelectorAll('#planets button').forEach((b,i)=>b.addEventListener('click',()=>{residents.forEach((r,j)=>{if(r.planet===i&&r.kind==='visit'&&!state.done.includes(j)){complete(j)}})}));
+render();
+})();
 </script>
 </body></html>
