@@ -53,7 +53,7 @@ mesh(new THREE.SphereGeometry(.32,20,16),0xffd2ad,0,.42,2);
 for(let j=0;j<12;j++){let a=j*2.4;let t=mesh(new THREE.SphereGeometry(.22,16,12),0x477e53,Math.cos(a)*6,.1,Math.sin(a)*6);t.scale.y=1.8}
 const npcColors=[0xe7a9a0,0x8db6e8,0xb8a0e8,0xe6bd7a,0x91d5bd];
 const npc=new THREE.Group();npc.position.set(-2.2,0,1.7);
-const body=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.55,4,8),material(npcColors[i]));body.position.y=.62;npc.add(body);
+const body=new THREE.Mesh(new THREE.CylinderGeometry(.29,.36,.75,16),material(npcColors[i]));body.position.y=.62;npc.add(body);
 const head=new THREE.Mesh(new THREE.SphereGeometry(.34,20,16),material(0xffd5b8));head.position.y=1.35;npc.add(head);
 const hair=new THREE.Mesh(new THREE.SphereGeometry(.35,16,12),material([0x493b36,0x5a4735,0x493b36,0x704a35,0x493b36][i]));hair.position.set(0,1.53,-.04);hair.scale.set(1,.65,1);npc.add(hair);
 for(const x of [-.12,.12]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),material(0x302b32));eye.position.set(x,1.38,.29);npc.add(eye)}
