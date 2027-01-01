@@ -18,12 +18,13 @@ footer{position:absolute;bottom:12px;left:12px;right:12px;display:flex;justify-c
 <body>
 <div class="ui">
 <header><div class="panel"><div class="brand">✦ GALAXY ED</div><div class="small">나만의 작은 행성 만들기</div></div>
-<div class="panel buttons"><button id="spin">행성 회전</button><button id="questToggle">주민 퀘스트</button><button id="sound">♫ 효과음 켬</button></div></header>
+<div class="panel buttons"><button id="spin">행성 회전</button><button id="questToggle">주민 퀘스트</button><button id="shortcutToggle">단축키 설정</button><button id="sound">♫ 효과음 켬</button></div></header>
 <footer>
 <div class="panel"><div class="buttons" id="planets"></div><div class="small" id="description">호수와 작은 섬이 있는 행성</div></div>
 <div class="panel"><div class="buttons"><button data-build="다리">다리 놓기</button><button data-build="사다리">사다리 놓기</button><button data-build="미끄럼틀">미끄럼틀 놓기</button><button id="turn">선택물 회전</button><button id="delete">선택물 삭제</button></div><div class="small">행성을 드래그해 둘러보세요. 건설 도구를 선택한 뒤 바닥을 누르면 설치됩니다. WASD 또는 방향키로 이동합니다.</div></div>
 </footer></div><div id="toast"></div>
 <section id="questPanel" class="panel" aria-label="주민 퀘스트" style="display:none;position:fixed;z-index:5;right:12px;top:76px;width:min(360px,calc(100vw - 24px));max-height:calc(100vh - 160px);overflow:auto;pointer-events:auto"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><strong>✦ 주민 의뢰 게시판</strong><button id="questClose">닫기</button></div><div id="questStats" class="small"></div><div id="questList"></div><hr style="border-color:#ffffff30"><strong>호감도 특별 보상</strong><div id="affectionRewards" class="small"></div><hr style="border-color:#ffffff30"><strong>내 특별 소지품</strong><div id="specialInventory" class="small"></div></section>
+<section id="shortcutPanel" class="panel" style="display:none;position:fixed;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);width:min(390px,calc(100vw - 24px));max-height:80vh;overflow:auto;pointer-events:auto"><div style="display:flex;justify-content:space-between;align-items:center"><strong>⌨ 단축키 설정</strong><button id="shortcutClose">닫기</button></div><div class="small">변경을 누른 뒤 원하는 키를 누르세요. 설정은 이 기기에 저장됩니다.</div><div id="shortcutRows"></div><button id="shortcutReset" style="margin-top:8px">기본값으로 초기화</button></section>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -50,6 +51,13 @@ mesh(new THREE.BoxGeometry(1.5,.08,7),0xd8c69b,0,.02,0);
 mesh(new THREE.BoxGeometry(2,1.5,1.8),0xffe5bf,1,.55,-2);let roof=mesh(new THREE.ConeGeometry(1.65,.9,4),0xd77e72,1,1.75,-2);roof.rotation.y=Math.PI/4;
 mesh(new THREE.SphereGeometry(.32,20,16),0xffd2ad,0,.42,2);
 for(let j=0;j<12;j++){let a=j*2.4;let t=mesh(new THREE.SphereGeometry(.22,16,12),0x477e53,Math.cos(a)*6,.1,Math.sin(a)*6);t.scale.y=1.8}
+const npcColors=[0xe7a9a0,0x8db6e8,0xb8a0e8,0xe6bd7a,0x91d5bd];
+const npc=new THREE.Group();npc.position.set(-2.2,0,1.7);
+const body=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.55,4,8),material(npcColors[i]));body.position.y=.62;npc.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.34,20,16),material(0xffd5b8));head.position.y=1.35;npc.add(head);
+const hair=new THREE.Mesh(new THREE.SphereGeometry(.35,16,12),material([0x493b36,0x5a4735,0x493b36,0x704a35,0x493b36][i]));hair.position.set(0,1.53,-.04);hair.scale.set(1,.65,1);npc.add(hair);
+for(const x of [-.12,.12]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),material(0x302b32));eye.position.set(x,1.38,.29);npc.add(eye)}
+npc.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});world.add(npc);
 }
 function notify(s){let t=document.querySelector('#toast');t.textContent=s;t.style.display='block';clearTimeout(notify.timer);notify.timer=setTimeout(()=>t.style.display='none',1800)}
 function tone(){if(!sound)return;try{let c=new AudioContext(),o=c.createOscillator(),g=c.createGain();o.frequency.value=520;g.gain.value=.03;o.connect(g);g.connect(c.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.12);o.stop(c.currentTime+.13)}catch(e){}}
@@ -67,6 +75,7 @@ document.querySelector('#turn').onclick=()=>{if(selected)selected.rotation.y+=Ma
 document.querySelector('#delete').onclick=()=>{if(selected){world.remove(selected);placed=placed.filter(x=>x!==selected);selected=null;notify('선택물을 삭제했어요')}};
 document.querySelector('#spin').onclick=()=>{let start=Date.now();function spin(){if(Date.now()-start>1800)return;world.rotation.y+=.012;requestAnimationFrame(spin)}spin()};
 document.querySelector('#sound').onclick=e=>{sound=!sound;e.target.textContent=sound?'♫ 효과음 켬':'♫ 효과음 끔';e.target.classList.toggle('active',sound);tone()};
+window.addEventListener('galaxy-move',e=>{const {x,z}=e.detail;camera.position.x+=x;camera.position.z+=z;orbit.target.x+=x;orbit.target.z+=z;});
 function animate(){requestAnimationFrame(animate);orbit.update();renderer.render(scene,camera)}animate();choose(0);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script>
@@ -117,6 +126,38 @@ document.addEventListener('click',e=>{if(e.target?.id==='description')return;});
 const oldChoose=window.choose;
 document.querySelectorAll('#planets button').forEach((b,i)=>b.addEventListener('click',()=>{residents.forEach((r,j)=>{if(r.planet===i&&r.kind==='visit'&&!state.done.includes(j)){complete(j)}})}));
 render();
+})();
+</script>
+<script>
+(()=>{
+const panel=document.getElementById('shortcutPanel');
+const defaults={north:'w',south:'s',west:'a',east:'d',quests:'q',interact:'e',rotate:'r',remove:'Delete',build:'b',close:'Escape',p1:'1',p2:'2',p3:'3',p4:'4',p5:'5'};
+const labels={north:'이동: 위쪽',south:'이동: 아래쪽',west:'이동: 왼쪽',east:'이동: 오른쪽',quests:'주민 퀘스트 열기',interact:'현재 행성 주민과 대화',rotate:'선택물 회전',remove:'선택물 삭제',build:'건설 도구 선택',close:'취소 / 창 닫기',p1:'호수 행성',p2:'산악 행성',p3:'폭포 행성',p4:'바다 행성',p5:'태양 행성'};
+let keys={...defaults};try{keys={...keys,...JSON.parse(localStorage.getItem('galaxyEdShortcuts')||'{}')}}catch(e){}
+let listening=null;const save=()=>localStorage.setItem('galaxyEdShortcuts',JSON.stringify(keys));
+const norm=k=>k.length===1?k.toLowerCase():k;
+function draw(){document.getElementById('shortcutRows').innerHTML=Object.keys(defaults).map(id=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #ffffff25;padding:7px 0"><span>'+labels[id]+'</span><button data-bind="'+id+'">'+(listening===id?'키를 누르세요…':keys[id])+'</button></div>').join('');document.querySelectorAll('[data-bind]').forEach(b=>b.onclick=()=>{listening=b.dataset.bind;draw()})}
+document.getElementById('shortcutToggle').onclick=()=>{panel.style.display='block';draw()};
+document.getElementById('shortcutClose').onclick=()=>{listening=null;panel.style.display='none'};
+document.getElementById('shortcutReset').onclick=()=>{keys={...defaults};save();listening=null;draw();notify('단축키를 기본값으로 초기화했어요')};
+const questPanel=document.getElementById('questPanel');
+let moving={};
+function isTyping(el){return el&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA'||el.isContentEditable)}
+window.addEventListener('keydown',e=>{
+ if(listening){e.preventDefault();keys[listening]=norm(e.key);listening=null;save();draw();notify('단축키가 변경됐어요');return}
+ if(isTyping(document.activeElement))return;
+ const k=norm(e.key),action=Object.keys(keys).find(id=>keys[id]===k);
+ if(!action)return;
+ if(['north','south','west','east'].includes(action)){e.preventDefault();const d=action==='north'?[0,-.65]:action==='south'?[0,.65]:action==='west'?[-.65,0]:[.65,0];window.dispatchEvent(new CustomEvent('galaxy-move',{detail:{x:d[0],z:d[1]}}));return}
+ if(action==='quests'){e.preventDefault();document.getElementById('questToggle').click()}
+ if(action==='interact'){e.preventDefault();const index=[0,1,2,3,4].indexOf(Number(document.querySelector('#planets button.active')?.dataset.index));const active=[...document.querySelectorAll('#planets button')].findIndex(b=>b.classList.contains('active'));const q=active===0?0:active===1?1:active===2?2:active===3?3:4;const b=document.querySelector('[data-quest="'+q+'"]');if(b)b.click();else notify('이 행성의 주민 의뢰를 확인해 보세요.')}
+ if(action==='rotate')document.getElementById('turn').click();
+ if(action==='remove')document.getElementById('delete').click();
+ if(action==='build'){const b=document.querySelector('[data-build]');if(b)b.click()}
+ if(action==='close'){if(panel.style.display==='block')panel.style.display='none';else if(questPanel.style.display==='block')questPanel.style.display='none';else{document.querySelectorAll('[data-build]').forEach(b=>b.classList.remove('active'));notify('현재 작업을 취소했어요')}}
+ if(/^p[1-5]$/.test(action)){const i=Number(action.slice(1))-1;document.querySelectorAll('#planets button')[i]?.click()}
+});
+draw();
 })();
 </script>
 </body></html>
