@@ -12,10 +12,17 @@ button{background:#294263;color:white;border:1px solid #ffffff40;border-radius:1
 footer{position:absolute;bottom:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;align-items:end}.small{font-size:11px;opacity:.8;margin-top:6px}
 #toast{position:fixed;top:75px;left:50%;transform:translateX(-50%);background:#17233bee;padding:9px 14px;border-radius:18px;display:none}
 @media(orientation:portrait){footer{flex-direction:column;align-items:stretch}header{align-items:flex-start}.buttons{justify-content:flex-end}}
+
+#rotateNotice{display:none;position:fixed;inset:0;z-index:20;background:radial-gradient(circle at center,#263f64,#0b1224);align-items:center;justify-content:center;text-align:center;padding:28px}
+#rotateNotice .message{max-width:360px;background:#17233bf2;border:1px solid #ffffff40;border-radius:22px;padding:26px;box-shadow:0 18px 60px #0008}
+#rotateNotice .phone{font-size:52px;margin-bottom:12px;display:block}
+@media(orientation:portrait) and (max-width:900px){#rotateNotice{display:flex}.ui{filter:blur(2px);pointer-events:none}}
+@media(orientation:landscape){#rotateNotice{display:none}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
+<div id="rotateNotice"><div class="message"><span class="phone">↻</span><h2>갤럭시 에드</h2><p>더 넓은 행성 세계를 즐기려면<br><b>기기를 가로로 돌려주세요.</b></p></div></div>
 <div class="ui">
 <header><div class="panel"><div class="brand">✦ GALAXY ED</div><div class="small">나만의 작은 행성 만들기</div></div>
 <div class="panel buttons"><button id="spin">행성 회전</button><button id="sound">♫ 효과음 켬</button></div></header>
@@ -66,7 +73,12 @@ document.querySelector('#turn').onclick=()=>{if(selected)selected.rotation.y+=Ma
 document.querySelector('#delete').onclick=()=>{if(selected){world.remove(selected);placed=placed.filter(x=>x!==selected);selected=null;notify('선택물을 삭제했어요')}};
 document.querySelector('#spin').onclick=()=>{let start=Date.now();function spin(){if(Date.now()-start>1800)return;world.rotation.y+=.012;requestAnimationFrame(spin)}spin()};
 document.querySelector('#sound').onclick=e=>{sound=!sound;e.target.textContent=sound?'♫ 효과음 켬':'♫ 효과음 끔';e.target.classList.toggle('active',sound);tone()};
-function animate(){requestAnimationFrame(animate);orbit.update();renderer.render(scene,camera)}animate();choose(0);
+// PC 키보드 이동: WASD 또는 방향키로 카메라 시점을 부드럽게 이동합니다.
+const heldKeys=new Set();
+addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();heldKeys.add(e.key.toLowerCase())},{passive:false});
+addEventListener('keyup',e=>heldKeys.delete(e.key.toLowerCase()));
+function moveView(){const forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();const step=.11;let dx=0,dz=0;if(heldKeys.has('w')||heldKeys.has('arrowup')){dx+=forward.x;dz+=forward.z}if(heldKeys.has('s')||heldKeys.has('arrowdown')){dx-=forward.x;dz-=forward.z}if(heldKeys.has('a')||heldKeys.has('arrowleft')){dx-=right.x;dz-=right.z}if(heldKeys.has('d')||heldKeys.has('arrowright')){dx+=right.x;dz+=right.z}if(dx||dz){camera.position.x+=dx*step;camera.position.z+=dz*step;orbit.target.x+=dx*step;orbit.target.z+=dz*step}}
+function animate(){requestAnimationFrame(animate);moveView();orbit.update();renderer.render(scene,camera)}animate();choose(0);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script>
 </body></html>
